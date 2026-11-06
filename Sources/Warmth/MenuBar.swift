@@ -70,7 +70,8 @@ final class MenuBar: NSObject, NSMenuDelegate {
     private func show(_ warmth: Double) {
         let percent = Int((warmth * 100).rounded())
         valueLabel.stringValue = percent == 0 ? "Off" : "\(percent)%"
-        let name = percent == 0 ? "sun.max" : "sun.horizon.fill"
+        // Setting sun, like the app icon: outline when off, filled when warming.
+        let name = percent == 0 ? "sun.horizon" : "sun.horizon.fill"
         let image = NSImage(systemSymbolName: name, accessibilityDescription: "Warmth")
         image?.isTemplate = true
         item.button?.image = image
