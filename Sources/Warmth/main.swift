@@ -13,7 +13,7 @@ if NSRunningApplication.runningApplications(withBundleIdentifier: "local.warmth"
 }
 
 let app = NSApplication.shared
-let delegate = AppDelegate()
+let delegate = MainActor.assumeIsolated { AppDelegate() }
 app.delegate = delegate
 app.setActivationPolicy(.accessory) // menu bar only: no Dock icon, not in Cmd+Tab
 app.run()
