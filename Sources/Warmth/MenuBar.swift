@@ -2,14 +2,18 @@ import AppKit
 import WarmthCore
 
 /// The menu bar icon and its menu: a "Warmth" slider, a "Brightness" slider (MacBook
-/// screen only, left out when there's none), and Quit.
+/// screen only, left out when there's none), Turn Off / Turn On, and Quit.
 @MainActor
 final class MenuBar: NSObject, NSMenuDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let slider: NSSlider
     private let valueLabel = NSTextField(labelWithString: "")
     private let onChange: (Double) -> Void
+    private let onEnabledChange: (Bool) -> Void
     private let onOpen: () -> Void
+
+    private var enabled: Bool
+    private let toggleItem = NSMenuItem(title: "", action: nil, keyEquivalent: "t")
 
     private let brightness: BrightnessController?
     private let brightnessSlider = ZonedSlider()
@@ -18,10 +22,13 @@ final class MenuBar: NSObject, NSMenuDelegate {
 
     private static let width: CGFloat = 270, inset: CGFloat = 14, icon: CGFloat = 18, gap: CGFloat = 6
 
-    init(warmth: Double, brightness: BrightnessController?,
-         onChange: @escaping (Double) -> Void, onOpen: @escaping () -> Void) {
+    init(warmth: Double, enabled: Bool, brightness: BrightnessController?,
+         onChange: @escaping (Double) -> Void, onEnabledChange: @escaping (Bool) -> Void,
+         onOpen: @escaping () -> Void) {
         self.onChange = onChange
+        self.onEnabledChange = onEnabledChange
         self.onOpen = onOpen
+        self.enabled = enabled
         self.brightness = brightness
         slider = NSSlider(value: warmth, minValue: 0, maxValue: 1, target: nil, action: nil)
         super.init()
@@ -41,12 +48,17 @@ final class MenuBar: NSObject, NSMenuDelegate {
             menu.addItem(brightnessRow)
             brightnessSlider.onChange = { [weak self] value in
                 self?.lastBrightnessSlide = Date()
+                // Dragging into the striped zone means you want the dimming: turn back on.
+                if BrightnessMapping.isExtraDark(value) { self?.turnOnIfOff() }
                 brightness.setSlider(value)
             }
             brightness.onChange = { [weak self] in self?.showBrightness() }
             showBrightness()
         }
         menu.addItem(.separator())
+        toggleItem.target = self
+        toggleItem.action = #selector(toggleEnabled)
+        menu.addItem(toggleItem)
         let quit = NSMenuItem(title: "Quit Warmth", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         quit.target = NSApp
         menu.addItem(quit)
@@ -106,15 +118,31 @@ final class MenuBar: NSObject, NSMenuDelegate {
     }
 
     @objc private func sliderMoved() {
+        turnOnIfOff() // moving Warmth means you want it on
         show(slider.doubleValue)
         onChange(slider.doubleValue)
+    }
+
+    @objc private func toggleEnabled() {
+        setEnabled(!enabled)
+    }
+
+    private func turnOnIfOff() {
+        if !enabled { setEnabled(true) }
+    }
+
+    private func setEnabled(_ on: Bool) {
+        enabled = on
+        show(slider.doubleValue)
+        onEnabledChange(on)
     }
 
     private func show(_ warmth: Double) {
         let percent = Int((warmth * 100).rounded())
         valueLabel.stringValue = percent == 0 ? "Off" : "\(percent)%"
+        toggleItem.title = enabled ? "Turn Off" : "Turn On"
         // Setting sun, like the app icon: outline when off, filled when warming.
-        let name = percent == 0 ? "sun.horizon" : "sun.horizon.fill"
+        let name = !enabled || percent == 0 ? "sun.horizon" : "sun.horizon.fill"
         let image = NSImage(systemSymbolName: name, accessibilityDescription: "Warmth")
         image?.isTemplate = true
         item.button?.image = image

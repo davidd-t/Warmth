@@ -14,13 +14,21 @@ final class Gamma {
     private(set) var warmth: Double = 0
     /// Brightness slider's image level for the built-in display: 1 = no extra dimming.
     private(set) var builtInImageLevel: Double = 1
+    /// Turned off: every display shows its own normal colours (no warmth, no dimming).
+    private(set) var enabled = true
 
     /// Starts from the displays' own ColorSync curves (clearing anything a crashed
-    /// run left behind) and applies `warmth` and the current dimming.
-    func start(warmth: Double) {
+    /// run left behind) and applies `warmth` and the current dimming, if `enabled`.
+    func start(warmth: Double, enabled: Bool) {
         CGDisplayRestoreColorSyncSettings()
         baselines.removeAll()
+        self.enabled = enabled
         set(warmth: warmth)
+    }
+
+    func set(enabled: Bool) {
+        self.enabled = enabled
+        apply()
     }
 
     func set(warmth: Double) {
@@ -58,7 +66,7 @@ final class Gamma {
     /// curve from ColorSync and tint again.
     func displaysChanged() {
         log("displays changed, re-reading their curves")
-        start(warmth: warmth)
+        start(warmth: warmth, enabled: enabled)
     }
 
     /// Puts every display back to its own ColorSync curve.
@@ -73,7 +81,8 @@ final class Gamma {
     }
 
     private func scales(for id: CGDirectDisplayID) -> Tint {
-        channelScales(warmth: warmth, imageLevel: builtInImageLevel, isBuiltIn: CGDisplayIsBuiltin(id) != 0)
+        channelScales(warmth: warmth, imageLevel: builtInImageLevel,
+                      isBuiltIn: CGDisplayIsBuiltin(id) != 0, enabled: enabled)
     }
 
     private func write(_ id: CGDirectDisplayID, _ base: Curve, _ t: Tint) {

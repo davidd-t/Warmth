@@ -9,20 +9,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var upkeep: Timer?
     private var sigterm: DispatchSourceSignal?
     private static let warmthKey = "warmth"
+    private static let enabledKey = "enabled" // Turn Off / Turn On; missing = on
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let saved = UserDefaults.standard.double(forKey: Self.warmthKey) // 0 on first launch
-        gamma.start(warmth: saved)
+        let enabled = UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true
+        gamma.start(warmth: saved, enabled: enabled)
 
         // Brightness starts from the real backlight; extra darkness is never restored.
         brightness = BuiltInScreen(gamma: gamma).map { BrightnessController(screen: $0) }
 
         menuBar = MenuBar(
             warmth: saved,
+            enabled: enabled,
             brightness: brightness,
             onChange: { [gamma] warmth in
                 gamma.set(warmth: warmth)
                 UserDefaults.standard.set(warmth, forKey: Self.warmthKey)
+            },
+            onEnabledChange: { [gamma] on in
+                gamma.set(enabled: on)
+                UserDefaults.standard.set(on, forKey: Self.enabledKey)
             },
             onOpen: { [gamma] in gamma.apply() } // cheap safety net if macOS reset the curves
         )

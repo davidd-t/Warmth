@@ -95,3 +95,15 @@ private func same(_ a: Tint, _ b: Tint) -> Bool { close(a.red, b.red, 1e-6) && c
     let ours = Tint(red: base.red * s.red, green: base.green * s.green, blue: base.blue * s.blue)
     #expect(!curveDrifted(actualTop: ours, baselineTop: base, scales: s))
 }
+
+// MARK: Turned off
+
+@Test func turnedOffGivesNormalColours() {
+    #expect(same(channelScales(warmth: 0.8, imageLevel: 0.1, isBuiltIn: true, enabled: false),
+                 Tint(red: 1, green: 1, blue: 1)))
+}
+
+@Test func turnedOffExternalDisplayIsNormalToo() {
+    #expect(same(channelScales(warmth: 0.8, imageLevel: 0.1, isBuiltIn: false, enabled: false),
+                 Tint(red: 1, green: 1, blue: 1)))
+}

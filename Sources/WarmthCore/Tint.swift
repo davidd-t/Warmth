@@ -47,8 +47,9 @@ private func blackbody(kelvin: Double) -> (r: Double, g: Double, b: Double) {
 }
 
 /// Channel multipliers for one display: the warmth tint, times the Brightness
-/// slider's extra dimming on the built-in display only.
-public func channelScales(warmth: Double, imageLevel: Double, isBuiltIn: Bool) -> Tint {
+/// slider's extra dimming on the built-in display only. Turned off: the display's own colours.
+public func channelScales(warmth: Double, imageLevel: Double, isBuiltIn: Bool, enabled: Bool = true) -> Tint {
+    guard enabled else { return Tint(red: 1, green: 1, blue: 1) }
     let t = tint(warmth: warmth)
     guard isBuiltIn else { return t }
     let k = Float(imageLevel.isNaN ? 1 : min(1, max(0, imageLevel)))
